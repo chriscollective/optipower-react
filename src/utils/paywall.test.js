@@ -67,5 +67,6 @@ test('解鎖期限為 30 天，過期或資料損毀即失效', () => {
   assert.equal(isUnlockActive(null, now), false);
   assert.equal(isUnlockActive('abc', now), false);
   assert.equal(isUnlockActive('1e300', now), false);
-  assert.equal(isUnlockActive(String(expiry + 1), now), false);
+  assert.equal(isUnlockActive(String(expiry + DAY_MS + 1), now), false);
+  assert.equal(isUnlockActive(String(expiry + DAY_MS), now), true);
 });

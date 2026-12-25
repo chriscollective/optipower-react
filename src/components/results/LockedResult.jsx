@@ -1,9 +1,11 @@
 // 未解鎖時的結果：只顯示可省金額，調整方案以假圖馬賽克呈現
 // 注意：不要把建議容量等真實答案傳進這個元件，否則開發者工具就看得到
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Card } from '../ui/Card';
+import { Alert } from '../ui/Alert';
 import { Button } from '../ui/Button';
+import { IS_PAYMENT_SANDBOX } from '../../lib/buildFlags';
 import { incrementCounter } from '../../lib/counters';
 import {
   FREE_SAVINGS_LIMIT_NTD,
@@ -64,7 +66,19 @@ function MosaicPreview() {
   );
 }
 
-export function LockedResult({ savings, onUnlock }) {
+function SandboxHint() {
+  return (
+    <Alert variant="warning" title="測試環境，不會真的扣款" className="mt-4">
+      <p>卡號：4311-9522-2222-2222</p>
+      <p>有效期限：任何未來的月份；安全碼：任意三碼</p>
+      <p>簡訊驗證碼：1234</p>
+      <p className="font-semibold">請勿輸入真實的信用卡號。</p>
+    </Alert>
+  );
+}
+
+export function LockedResult({ savings, isRedirecting, errorMessage, onCheckout }) {
+  const [hasAgreed, setHasAgreed] = useState(false);
   const price = getUnlockPrice(savings);
   const priceLabel = `NT$${price.toLocaleString()}`;
 
@@ -102,16 +116,40 @@ export function LockedResult({ savings, onUnlock }) {
           ))}
         </ul>
 
-        <Button size="lg" onClick={() => onUnlock(price)} className="mt-5 w-full">
+        <label className="mt-5 flex cursor-pointer items-start gap-3 text-sm text-gray-700">
+          <input
+            type="checkbox"
+            checked={hasAgreed}
+            onChange={(event) => setHasAgreed(event.target.checked)}
+            className="mt-1 h-5 w-5 flex-shrink-0"
+          />
+          <span>
+            我同意付款後立即提供完整結果，並了解本服務為線上數位內容，提供後不適用七日解除權。
+          </span>
+        </label>
+
+        <Button
+          size="lg"
+          disabled={!hasAgreed}
+          loading={isRedirecting}
+          onClick={() => onCheckout(price)}
+          className="mt-4 w-full"
+        >
           {priceLabel} 解鎖調整方案
         </Button>
+        {errorMessage && (
+          <p role="alert" className="mt-2 text-center text-sm font-medium text-red-600">
+            {errorMessage}
+          </p>
+        )}
         <p className="mt-3 text-center text-sm text-gray-600">
           費用依每年可省金額分為 {PRICE_LIST_LABEL} 元；可省{' '}
           {FREE_SAVINGS_LIMIT_NTD.toLocaleString()} 元以內不收費。
         </p>
         <p className="mt-2 text-center text-sm text-gray-600">
-          刷卡服務準備中，現階段按下不會收款。
+          將前往綠界科技的付款頁面刷卡，本站不會取得您的信用卡號。
         </p>
+        {IS_PAYMENT_SANDBOX && <SandboxHint />}
 
         <p className="mt-5 border-t border-gray-100 pt-4 text-xs leading-relaxed text-gray-500">
           過往 {PAST_VALID_CALCULATIONS.toLocaleString()} 筆有效試算中，每年可省金額的中位數約為{' '}

@@ -1,10 +1,10 @@
-import { useRef } from 'react';
-import { flushSync } from 'react-dom';
+import { useState } from 'react';
 import { useCalculator } from './hooks/useCalculator';
 import { useVisitorCount } from './hooks/useVisitorCount';
 import { useDownloadCount } from './hooks/useDownloadCount';
 import { useUnlock } from './hooks/useUnlock';
 import { getResultAccess } from './utils/paywall';
+import { readPendingInputs } from './lib/payment';
 import { Alert } from './components/ui/Alert';
 import { Card } from './components/ui/Card';
 import { CalculatorForm } from './components/form/CalculatorForm';
@@ -12,6 +12,7 @@ import { CurrentStatus } from './components/results/CurrentStatus';
 import { OptimalStatus } from './components/results/OptimalStatus';
 import { OptimizationResult } from './components/results/OptimizationResult';
 import { LockedResult } from './components/results/LockedResult';
+import { UnlockNotice } from './components/results/UnlockNotice';
 import { FeeChart } from './components/results/FeeChart';
 import { IntroSection } from './components/content/IntroSection';
 import { FAQSection } from './components/content/FAQSection';
@@ -20,28 +21,20 @@ import { DownloadButton } from './components/ui/DownloadButton';
 import { PdfReport } from './components/pdf/PdfReport';
 
 function App() {
-  const calculator = useCalculator();
+  const [pendingInputs] = useState(readPendingInputs);
+  const calculator = useCalculator(pendingInputs);
   const visitorCount = useVisitorCount();
   const { count: downloadCount, increment: incrementDownload } = useDownloadCount();
-  const { isUnlocked, expiresAt, unlock } = useUnlock();
-
-  const unlockedNoticeRef = useRef(null);
-
-  // 解鎖後結果變長，捲回開頭讓使用者從建議容量看起（flushSync 確保提示已掛載）
-  const handleUnlock = (price) => {
-    flushSync(() => unlock(price));
-    unlockedNoticeRef.current?.scrollIntoView({ block: 'start' });
-  };
+  const unlock = useUnlock();
 
   const { results } = calculator;
+  const inputs = results && {
+    capacity: results.currentCapacity,
+    demands: results.currentMonthlyDetails.map((detail) => detail.demand),
+  };
   const access =
     results &&
-    getResultAccess({
-      capacity: results.currentCapacity,
-      demands: results.currentMonthlyDetails.map((detail) => detail.demand),
-      savings: results.savings,
-      isUnlocked,
-    });
+    getResultAccess({ ...inputs, savings: results.savings, isUnlocked: unlock.isUnlocked });
 
   return (
     <div className="min-h-screen">
@@ -97,6 +90,16 @@ function App() {
               />
             </Card>
 
+            {/* 付款狀態 */}
+            {(unlock.status !== 'idle' || (unlock.isUnlocked && results)) && (
+              <UnlockNotice
+                status={unlock.status}
+                errorMessage={unlock.errorMessage}
+                expiresAt={unlock.expiresAt}
+                orderNo={unlock.orderNo}
+              />
+            )}
+
             {/* 需量仍是預填值：先請使用者填帳單數字 */}
             {access === 'needs-input' && (
               <Alert variant="warning" title="請先填入帳單上的實際需量" className="mb-6">
@@ -106,20 +109,16 @@ function App() {
             )}
 
             {/* 未解鎖：只顯示可省金額 */}
-            {access === 'locked' && (
-              <LockedResult savings={calculator.results.savings} onUnlock={handleUnlock} />
+            {access === 'locked' && unlock.status !== 'verifying' && (
+              <LockedResult
+                savings={results.savings}
+                isRedirecting={unlock.isRedirecting}
+                errorMessage={unlock.status === 'idle' ? unlock.errorMessage : null}
+                onCheckout={(price) => unlock.startCheckout({ ...inputs, price })}
+              />
             )}
 
             {/* 計算結果（畫面顯示） */}
-            {access === 'open' && isUnlocked && (
-              <div ref={unlockedNoticeRef} className="scroll-mt-40">
-                <Alert variant="success" title="已為您解鎖完整結果" className="mb-6">
-                  刷卡服務準備中，這次不收取費用；正式開放後，希望您能付費支持這項服務。
-                  {new Date(expiresAt).toLocaleDateString('zh-TW')}{' '}
-                  前，在這個瀏覽器可不限次數重新試算。
-                </Alert>
-              </div>
-            )}
             {access === 'open' && (
               <>
                 <OptimizationResult

@@ -12,16 +12,53 @@ import { getAutofillDemand } from '../utils/paywall';
 import { recordCalculation } from '../lib/stats';
 
 /**
+ * 依契約容量與 12 個月需量算出所有結果欄位
+ */
+function computeResults(capacity, demands) {
+  const current = calculateAnnualFee(capacity, demands);
+  const optimal = findOptimalCapacity(demands);
+  const optimalDetail = calculateAnnualFee(optimal.optimalCapacity, demands);
+  const { savings, savingsRate } = calculateSavings(current.totalFee, optimal.minFee);
+
+  return {
+    // 目前狀況
+    currentCapacity: capacity,
+    currentFee: current.totalFee,
+    currentMonthlyDetails: current.monthlyDetails,
+
+    // 最佳化結果
+    optimalCapacity: optimal.optimalCapacity,
+    optimalFee: optimal.minFee,
+    optimalMonthlyDetails: optimalDetail.monthlyDetails,
+
+    // 節省金額
+    savings,
+    savingsRate,
+
+    // 圖表資料
+    chartData: getFeeDistribution(demands, capacity),
+
+    // 搜尋範圍（用於參考）
+    searchRange: optimal.searchRange,
+  };
+}
+
+/**
  * 計算器 Hook
  * 管理輸入狀態、驗證和計算結果
+ * @param {{ capacity: number, demands: number[] } | null} initialInputs - 付款後要還原的用電資料
  */
-export function useCalculator() {
+export function useCalculator(initialInputs = null) {
   // 輸入狀態
-  const [capacity, setCapacity] = useState('');
-  const [monthlyDemands, setMonthlyDemands] = useState(Array(12).fill(''));
+  const [capacity, setCapacity] = useState(() => String(initialInputs?.capacity ?? ''));
+  const [monthlyDemands, setMonthlyDemands] = useState(() =>
+    initialInputs ? initialInputs.demands.map(String) : Array(12).fill('')
+  );
 
   // 結果狀態
-  const [results, setResults] = useState(null);
+  const [results, setResults] = useState(() =>
+    initialInputs ? computeResults(initialInputs.capacity, initialInputs.demands) : null
+  );
 
   // 錯誤狀態
   const [errors, setErrors] = useState({
@@ -114,53 +151,11 @@ export function useCalculator() {
     const capacityNum = Number(capacity);
     const demandsNum = monthlyDemands.map((d) => (d === '' ? 0 : Number(d)));
 
-    // 計算目前費用
-    const currentResult = calculateAnnualFee(capacityNum, demandsNum);
-
-    // 尋找最佳容量
-    const optimal = findOptimalCapacity(demandsNum);
-
-    // 計算最佳容量的詳細費用
-    const optimalResult = calculateAnnualFee(optimal.optimalCapacity, demandsNum);
-
-    // 計算節省金額
-    const savings = calculateSavings(currentResult.totalFee, optimal.minFee);
-
-    // 取得圖表資料
-    const chartData = getFeeDistribution(demandsNum, capacityNum);
-
-    // 設定結果
-    setResults({
-      // 目前狀況
-      currentCapacity: capacityNum,
-      currentFee: currentResult.totalFee,
-      currentMonthlyDetails: currentResult.monthlyDetails,
-
-      // 最佳化結果
-      optimalCapacity: optimal.optimalCapacity,
-      optimalFee: optimal.minFee,
-      optimalMonthlyDetails: optimalResult.monthlyDetails,
-
-      // 節省金額
-      savings: savings.savings,
-      savingsRate: savings.savingsRate,
-
-      // 圖表資料
-      chartData,
-
-      // 搜尋範圍（用於參考）
-      searchRange: optimal.searchRange,
-    });
+    const newResults = computeResults(capacityNum, demandsNum);
+    setResults(newResults);
 
     // 後台統計（不擋 UI、失敗不影響使用者）
-    recordCalculation({
-      currentCapacity: capacityNum,
-      currentFee: currentResult.totalFee,
-      optimalCapacity: optimal.optimalCapacity,
-      optimalFee: optimal.minFee,
-      savings: savings.savings,
-      savingsRate: savings.savingsRate,
-    });
+    recordCalculation(newResults);
 
     setIsCalculating(false);
     return true;

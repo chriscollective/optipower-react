@@ -1,6 +1,6 @@
 // 輸入驗證邏輯
 
-import { MIN_CAPACITY, MAX_CAPACITY, MIN_DEMAND, MAX_DEMAND } from './constants';
+import { MIN_CAPACITY, MAX_CAPACITY, MIN_DEMAND, MAX_DEMAND } from './constants.js';
 
 /**
  * 驗證契約容量

@@ -51,6 +51,6 @@ export function getUnlockExpiry(now) {
  */
 export function isUnlockActive(storedExpiry, now) {
   const expiry = Number(storedExpiry);
-  // 超過最長期限代表資料損毀或被竄改
-  return expiry > now && expiry <= getUnlockExpiry(now);
+  // 超過最長期限代表資料損毀或被竄改；多留一天容許使用者裝置時鐘誤差
+  return expiry > now && expiry <= getUnlockExpiry(now) + DAY_MS;
 }

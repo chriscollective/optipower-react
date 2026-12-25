@@ -3,6 +3,7 @@
 import { ref, runTransaction } from 'firebase/database';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db, firestore } from './firebase';
+import { IS_STATS_ENABLED } from './buildFlags';
 
 const RTDB_TOTAL_CALCULATIONS = 'stats/totalCalculations';
 const RTDB_TOTAL_SAVINGS = 'stats/totalSavings';
@@ -19,6 +20,7 @@ const FIRESTORE_COLLECTION = 'calculations';
  * @param {number} result.savingsRate
  */
 export function recordCalculation(result) {
+  if (!IS_STATS_ENABLED) return;
   // 不 await，三個寫入並行；失敗各自處理
   bumpTotalCalculations();
   bumpTotalSavings(result.savings);
