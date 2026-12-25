@@ -35,7 +35,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function waitForPayment(orderNo) {
   for (let attempt = 1; attempt <= STATUS_ATTEMPTS; attempt++) {
     const status = await fetchOrderStatus(orderNo);
-    if (status.isPaid) return status;
+    if (status.isPaid || status.isFailed) return status;
     if (attempt < STATUS_ATTEMPTS) await wait(STATUS_RETRY_MS);
   }
   return { isPaid: false };
@@ -63,7 +63,9 @@ export function useUnlock() {
     waitForPayment(orderNo)
       .then((result) => {
         if (isCancelled) return;
-        if (!result.isPaid) {
+        if (result.isFailed) {
+          fail('這次刷卡沒有成功，尚未解鎖。請在下方重新付款，或換一張卡再試。');
+        } else if (!result.isPaid) {
           fail('這筆訂單尚未完成付款。若您確定已刷卡，請稍後重新整理本頁。');
         } else if (!isUnlockActive(result.expiresAt, Date.now())) {
           fail('這筆訂單的 30 天使用期限已過。');

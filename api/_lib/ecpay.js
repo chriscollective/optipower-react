@@ -15,6 +15,7 @@ const LIVE_BASE_URL = 'https://payment.ecpay.com.tw';
 const TAIPEI_OFFSET_MS = 8 * 60 * 60 * 1000;
 const ORDER_NO_CHARS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const ORDER_NO_RANDOM_LENGTH = 18;
+const TRADE_STATUS_UNPAID = '0';
 const TRADE_STATUS_PAID = '1';
 const QUERY_TIMEOUT_MS = 8000;
 
@@ -119,7 +120,9 @@ export function parseSignedResponse(text, config) {
 
 export function getOrderStatus(trade, orderNo) {
   if (trade.MerchantTradeNo !== orderNo) throw new Error('綠界回應的訂單編號不符');
-  if (trade.TradeStatus !== TRADE_STATUS_PAID) return { isPaid: false };
+  if (trade.TradeStatus !== TRADE_STATUS_PAID) {
+    return { isPaid: false, isFailed: trade.TradeStatus !== TRADE_STATUS_UNPAID };
+  }
   return { isPaid: true, expiresAt: getUnlockExpiry(parseTaipeiTime(trade.PaymentDate)) };
 }
 

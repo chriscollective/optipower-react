@@ -93,8 +93,11 @@ test('只有已付款的訂單會解鎖，期限從付款時間起算 30 天', (
     isPaid: true,
     expiresAt: Date.UTC(2026, 0, 31, 17, 5, 9),
   });
-  assert.equal(getOrderStatus({ ...paid, TradeStatus: '0' }, orderNo).isPaid, false);
-  assert.equal(getOrderStatus({ ...paid, TradeStatus: '10200095' }, orderNo).isPaid, false);
+  // 尚未付款可以稍後重查；其他代碼代表刷卡失敗，不必再等
+  const statusOf = (TradeStatus) => getOrderStatus({ ...paid, TradeStatus }, orderNo);
+  assert.deepEqual(statusOf('0'), { isPaid: false, isFailed: false });
+  assert.deepEqual(statusOf('10100058'), { isPaid: false, isFailed: true });
+  assert.deepEqual(statusOf('10200095'), { isPaid: false, isFailed: true });
   assert.throws(() => getOrderStatus(paid, createOrderNo()));
 });
 

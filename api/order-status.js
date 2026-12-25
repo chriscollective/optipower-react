@@ -12,7 +12,11 @@ export async function GET(request) {
 
   try {
     const trade = await queryOrder(orderNo, getEcpayConfig(process.env));
-    return Response.json(getOrderStatus(trade, orderNo), { headers: NO_STORE });
+    const status = getOrderStatus(trade, orderNo);
+    if (status.isFailed) {
+      console.warn('[order-status] 刷卡失敗:', { orderNo, tradeStatus: trade.TradeStatus });
+    }
+    return Response.json(status, { headers: NO_STORE });
   } catch (error) {
     console.error('[order-status] 查詢失敗:', error);
     return Response.json(
