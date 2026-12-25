@@ -35,3 +35,15 @@ export const MONTH_NAMES = [
 
 // 搜尋範圍設定
 export const SEARCH_STEP = 1; // 搜尋步長 (kW)
+
+// 需量自動預填比例（輸入契約容量後，12 個月需量預填為容量 × 此比例）
+export const DEFAULT_DEMAND_RATIO = 0.8;
+
+// 付費解鎖設定
+export const UNLOCK_PRICE_NTD = 500;
+export const UNLOCK_DAYS = 30; // 解鎖後可不限次數試算的天數
+export const FREE_SAVINGS_LIMIT_NTD = 3000; // 年省金額低於此值不收費
+
+// 過往成果（2026/5～12 Firestore 紀錄，已排除預填值、重複與不合理資料）
+export const PAST_VALID_CALCULATIONS = 1216;
+export const PAST_MEDIAN_SAVINGS_LABEL = '1.6 萬元';

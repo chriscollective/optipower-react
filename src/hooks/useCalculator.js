@@ -8,6 +8,7 @@ import {
   calculateSavings,
 } from '../utils/calculator';
 import { validateAllInputs } from '../utils/validators';
+import { getAutofillDemand } from '../utils/paywall';
 import { recordCalculation } from '../lib/stats';
 
 /**
@@ -61,7 +62,7 @@ export function useCalculator() {
     // 當有輸入數值時，自動填入 12 個月份的預設值
     const numValue = Number(value);
     if (value !== '' && !isNaN(numValue) && numValue > 0) {
-      const defaultDemand = Math.round(numValue * 0.8);
+      const defaultDemand = getAutofillDemand(numValue);
       setMonthlyDemands(Array(12).fill(String(defaultDemand)));
     }
 
