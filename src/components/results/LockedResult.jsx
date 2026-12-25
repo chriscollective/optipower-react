@@ -10,12 +10,19 @@ import {
   PAST_MEDIAN_SAVINGS_LABEL,
   PAST_VALID_CALCULATIONS,
   UNLOCK_DAYS,
-  UNLOCK_PRICE_NTD,
+  UNLOCK_PRICE_TIERS,
 } from '../../utils/constants';
+import { getUnlockPrice } from '../../utils/paywall';
 
 const VIEW_COUNTER_PATH = 'stats/paywallViews';
+const TIER_VIEW_COUNTER_PATH = 'stats/paywallTierViews'; // 依價格分開計數
 const VIEW_SESSION_KEY = 'optipower_paywall_viewed';
 const FAKE_BAR_HEIGHTS = [88, 74, 62, 50, 41, 35, 40, 49, 58, 68, 79, 90];
+
+const PRICE_LIST_LABEL = [...UNLOCK_PRICE_TIERS]
+  .reverse()
+  .map(({ price }) => price.toLocaleString())
+  .join('、');
 
 const UNLOCK_ITEMS = [
   '建議的契約容量（千瓦），以及該調高還是調低',
@@ -24,6 +31,18 @@ const UNLOCK_ITEMS = [
   'PDF 分析報告，可帶到管委會或區權會討論',
   `${UNLOCK_DAYS} 天內不限次數重新試算`,
 ];
+
+// 每個計數路徑在同一 session 只計一次
+function countViewOnce(path) {
+  const key = `${VIEW_SESSION_KEY}:${path}`;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+  } catch (error) {
+    console.error('[paywall] 無法記錄瀏覽狀態:', error);
+  }
+  incrementCounter(path);
+}
 
 function MosaicPreview() {
   return (
@@ -46,15 +65,13 @@ function MosaicPreview() {
 }
 
 export function LockedResult({ savings, onUnlock }) {
+  const price = getUnlockPrice(savings);
+  const priceLabel = `NT$${price.toLocaleString()}`;
+
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem(VIEW_SESSION_KEY)) return;
-      sessionStorage.setItem(VIEW_SESSION_KEY, '1');
-    } catch (error) {
-      console.error('[paywall] 無法記錄瀏覽狀態:', error);
-    }
-    incrementCounter(VIEW_COUNTER_PATH);
-  }, []);
+    countViewOnce(VIEW_COUNTER_PATH);
+    countViewOnce(`${TIER_VIEW_COUNTER_PATH}/${price}`);
+  }, [price]);
 
   return (
     <Card title="試算結果" className="mb-6">
@@ -73,9 +90,7 @@ export function LockedResult({ savings, onUnlock }) {
 
       <div className="mt-6">
         <h4 className="text-lg font-bold text-gray-800">想知道該調整到多少千瓦嗎？</h4>
-        <p className="mt-1 text-sm text-gray-600">
-          付費 NT${UNLOCK_PRICE_NTD} 支持這項服務，即可解鎖：
-        </p>
+        <p className="mt-1 text-sm text-gray-600">付費 {priceLabel} 支持這項服務，即可解鎖：</p>
         <ul className="mt-3 space-y-2 text-sm text-gray-700">
           {UNLOCK_ITEMS.map((item) => (
             <li key={item} className="flex gap-2">
@@ -87,18 +102,20 @@ export function LockedResult({ savings, onUnlock }) {
           ))}
         </ul>
 
-        <Button size="lg" onClick={onUnlock} className="mt-5 w-full">
-          NT${UNLOCK_PRICE_NTD} 解鎖調整方案
+        <Button size="lg" onClick={() => onUnlock(price)} className="mt-5 w-full">
+          {priceLabel} 解鎖調整方案
         </Button>
+        <p className="mt-3 text-center text-sm text-gray-600">
+          費用依每年可省金額分為 {PRICE_LIST_LABEL} 元；可省{' '}
+          {FREE_SAVINGS_LIMIT_NTD.toLocaleString()} 元以內不收費。
+        </p>
         <p className="mt-2 text-center text-sm text-gray-600">
           刷卡服務準備中，現階段按下不會收款。
         </p>
 
         <p className="mt-5 border-t border-gray-100 pt-4 text-xs leading-relaxed text-gray-500">
           過往 {PAST_VALID_CALCULATIONS.toLocaleString()} 筆有效試算中，每年可省金額的中位數約為{' '}
-          {PAST_MEDIAN_SAVINGS_LABEL}（統計期間 2026 年 5 至 12
-          月，已排除測試、重複與不合理資料）。每年可省不到 {FREE_SAVINGS_LIMIT_NTD.toLocaleString()}{' '}
-          元者，不收費直接顯示完整結果。
+          {PAST_MEDIAN_SAVINGS_LABEL}（統計期間 2026 年 5 至 12 月，已排除測試、重複與不合理資料）。
         </p>
       </div>
     </Card>

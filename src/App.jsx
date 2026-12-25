@@ -28,8 +28,8 @@ function App() {
   const unlockedNoticeRef = useRef(null);
 
   // 解鎖後結果變長，捲回開頭讓使用者從建議容量看起（flushSync 確保提示已掛載）
-  const handleUnlock = () => {
-    flushSync(unlock);
+  const handleUnlock = (price) => {
+    flushSync(() => unlock(price));
     unlockedNoticeRef.current?.scrollIntoView({ block: 'start' });
   };
 

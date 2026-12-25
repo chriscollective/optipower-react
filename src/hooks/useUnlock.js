@@ -6,6 +6,7 @@ import { getUnlockExpiry, isUnlockActive } from '../utils/paywall';
 // 正式收費時要換掉這個 key，測試版的免費解鎖才不會延續
 const STORAGE_KEY = 'optipower_trial_unlock_until';
 const CLICK_COUNTER_PATH = 'stats/paywallClicks';
+const TIER_CLICK_COUNTER_PATH = 'stats/paywallTierClicks'; // 依價格分開計數
 
 function readExpiry() {
   try {
@@ -20,10 +21,11 @@ function readExpiry() {
 export function useUnlock() {
   const [expiresAt, setExpiresAt] = useState(readExpiry);
 
-  const unlock = useCallback(() => {
+  const unlock = useCallback((price) => {
     const expiry = getUnlockExpiry(Date.now());
     setExpiresAt(expiry);
     incrementCounter(CLICK_COUNTER_PATH);
+    incrementCounter(`${TIER_CLICK_COUNTER_PATH}/${price}`);
 
     try {
       localStorage.setItem(STORAGE_KEY, String(expiry));

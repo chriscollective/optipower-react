@@ -40,9 +40,14 @@ export const SEARCH_STEP = 1; // 搜尋步長 (kW)
 export const DEFAULT_DEMAND_RATIO = 0.8;
 
 // 付費解鎖設定
-export const UNLOCK_PRICE_NTD = 500;
 export const UNLOCK_DAYS = 30; // 解鎖後可不限次數試算的天數
-export const FREE_SAVINGS_LIMIT_NTD = 3000; // 年省金額低於此值不收費
+export const FREE_SAVINGS_LIMIT_NTD = 3000; // 年省金額在此值以內不收費
+// 年省金額「超過」savingsOver 時適用該價格（由高到低排列）
+export const UNLOCK_PRICE_TIERS = [
+  { savingsOver: 50000, price: 1500 },
+  { savingsOver: 20000, price: 1000 },
+  { savingsOver: FREE_SAVINGS_LIMIT_NTD, price: 500 },
+];
 
 // 過往成果（2026/5～12 Firestore 紀錄，已排除預填值、重複與不合理資料）
 export const PAST_VALID_CALCULATIONS = 1216;
