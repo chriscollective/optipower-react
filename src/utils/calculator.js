@@ -7,7 +7,7 @@ import {
   PENALTY_RATE_UNDER_10,
   PENALTY_RATE_OVER_10,
   SEARCH_STEP,
-} from './constants';
+} from './constants.js';
 
 /**
  * 判斷是否為夏月

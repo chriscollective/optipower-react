@@ -39,7 +39,7 @@ export function IntroSection() {
         <ol className="text-sm text-gray-600 space-y-2 list-decimal list-inside">
           <li>準備電費帳單上過去 12 個月的最高需量（經常／尖峰）。</li>
           <li>在下方表單輸入目前契約容量與逐月需量。</li>
-          <li>送出後，即可看到最佳方案、節省金額與視覺化圖表。</li>
+          <li>送出後，即可看到每年可省下的金額；解鎖後可查看最佳方案、圖表與 PDF 報告。</li>
           <li>評估後即可向台電提出調整申請，減少固定電費支出。</li>
         </ol>
       </div>

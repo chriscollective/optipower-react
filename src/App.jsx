@@ -1,11 +1,18 @@
+import { useState } from 'react';
 import { useCalculator } from './hooks/useCalculator';
 import { useVisitorCount } from './hooks/useVisitorCount';
 import { useDownloadCount } from './hooks/useDownloadCount';
+import { useUnlock } from './hooks/useUnlock';
+import { getResultAccess } from './utils/paywall';
+import { readPendingInputs } from './lib/payment';
+import { Alert } from './components/ui/Alert';
 import { Card } from './components/ui/Card';
 import { CalculatorForm } from './components/form/CalculatorForm';
 import { CurrentStatus } from './components/results/CurrentStatus';
 import { OptimalStatus } from './components/results/OptimalStatus';
 import { OptimizationResult } from './components/results/OptimizationResult';
+import { LockedResult } from './components/results/LockedResult';
+import { UnlockNotice } from './components/results/UnlockNotice';
 import { FeeChart } from './components/results/FeeChart';
 import { IntroSection } from './components/content/IntroSection';
 import { FAQSection } from './components/content/FAQSection';
@@ -14,9 +21,20 @@ import { DownloadButton } from './components/ui/DownloadButton';
 import { PdfReport } from './components/pdf/PdfReport';
 
 function App() {
-  const calculator = useCalculator();
+  const [pendingInputs] = useState(readPendingInputs);
+  const calculator = useCalculator(pendingInputs);
   const visitorCount = useVisitorCount();
   const { count: downloadCount, increment: incrementDownload } = useDownloadCount();
+  const unlock = useUnlock();
+
+  const { results } = calculator;
+  const inputs = results && {
+    capacity: results.currentCapacity,
+    demands: results.currentMonthlyDetails.map((detail) => detail.demand),
+  };
+  const access =
+    results &&
+    getResultAccess({ ...inputs, savings: results.savings, isUnlocked: unlock.isUnlocked });
 
   return (
     <div className="min-h-screen">
@@ -32,7 +50,8 @@ function App() {
             ⚡ 契約容量最佳化計算工具｜OptiPower
           </h1>
           <p className="mt-2 text-gray-600 text-sm md:text-base">
-            專為台灣低壓電力用戶打造的免費電費最佳化試算
+            專為台灣低壓電力用戶打造的電費最佳化試算，
+            <span className="inline-block">歡迎付費支持這項服務</span>
           </p>
         </div>
       </header>
@@ -71,8 +90,36 @@ function App() {
               />
             </Card>
 
+            {/* 付款狀態 */}
+            {(unlock.status !== 'idle' || (unlock.isUnlocked && results)) && (
+              <UnlockNotice
+                status={unlock.status}
+                errorMessage={unlock.errorMessage}
+                expiresAt={unlock.expiresAt}
+                orderNo={unlock.orderNo}
+              />
+            )}
+
+            {/* 需量仍是預填值：先請使用者填帳單數字 */}
+            {access === 'needs-input' && (
+              <Alert variant="warning" title="請先填入帳單上的實際需量" className="mb-6">
+                目前 12
+                個月的需量都是系統預填的參考值（契約容量的八成），算出來的金額不準確。請依電費帳單修改後，再按一次計算。
+              </Alert>
+            )}
+
+            {/* 未解鎖：只顯示可省金額 */}
+            {access === 'locked' && unlock.status !== 'verifying' && (
+              <LockedResult
+                savings={results.savings}
+                isRedirecting={unlock.isRedirecting}
+                errorMessage={unlock.status === 'idle' ? unlock.errorMessage : null}
+                onCheckout={(price) => unlock.startCheckout({ ...inputs, price })}
+              />
+            )}
+
             {/* 計算結果（畫面顯示） */}
-            {calculator.results && (
+            {access === 'open' && (
               <>
                 <OptimizationResult
                   currentCapacity={calculator.results.currentCapacity}
@@ -101,7 +148,7 @@ function App() {
             )}
 
             {/* PDF 下載按鈕 + offscreen 隱藏的 PDF 報表（兩頁） */}
-            {calculator.results && (
+            {access === 'open' && (
               <>
                 <DownloadButton onDownload={incrementDownload} />
                 <PdfReport

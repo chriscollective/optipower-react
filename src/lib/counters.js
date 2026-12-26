@@ -1,6 +1,7 @@
 // 共用 Firebase Realtime DB 計數器邏輯
 import { ref, onValue, runTransaction } from 'firebase/database';
 import { db } from './firebase';
+import { IS_STATS_ENABLED } from './buildFlags';
 
 /**
  * 訂閱某個計數器路徑的即時值
@@ -23,6 +24,7 @@ export function watchCounter(path, callback) {
  * @param {string} path
  */
 export async function incrementCounter(path) {
+  if (!IS_STATS_ENABLED) return;
   try {
     await runTransaction(ref(db, path), (current) => (current || 0) + 1);
   } catch (error) {
